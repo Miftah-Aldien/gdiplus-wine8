@@ -1,0 +1,18 @@
+LIBRARY gdiplus
+EXPORTS
+  GdipCreateLineBrush
+  GdipCreateLineBrushFromRect
+  GdipCreateLineBrushFromRectWithAngle
+  GdipCreateLineBrushFromPoints
+  GdipSetLineBlend
+  GdipSetLinePresetBlend
+  GdipSetLineGammaCorrection
+  GdipSetLineLinearBlend
+  GdipSetLineSigmaBlend
+  GdipSetLineWrapMode
+  GdipFillRectangle
+  GdipFillRectangles
+  GdipFillPath
+  GdipDeleteBrush
+  GdiplusStartup
+  GdiplusShutdown

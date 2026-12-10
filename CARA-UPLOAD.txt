@@ -1,0 +1,34 @@
+CARA UPLOAD KE GITHUB - gdiplus-gradient
+=====================================
+
+1. Buka github.com/new di browser
+   - Repository name: gdiplus-gradient
+   - Public
+   - JANGAN centang Add README
+   - Create repository
+
+2. Di repo baru, klik: Add file > Upload files
+   - Upload SEMUA file dari zip ini (termasuk folder .github)
+   - Pastikan struktur tetap:
+     .github/workflows/build.yml
+     gdiplus.def
+     Makefile
+     README.md
+
+3. Klik Commit changes
+
+4. Buka tab Actions
+   - Pilih: build gdiplus 32-bit
+   - Tunggu sampai hijau
+   - Download: Artifacts > gdiplus-32bit
+
+5. Tes di Porteus / Wine:
+   - Copy gdiplus.dll ke system32
+   - winecfg > Libraries > gdiplus = native, builtin
+   - Buka Explorer++ > Display Window Colors
+   - Preview harus biru, bukan hitam
+
+CATATAN:
+- File ini sebenarnya ZIP, hanya di-rename jadi .ttf agar mudah di-download.
+- Rename kembali jadi .zip sebelum di-extract:
+  gdiplus-gradient-upload.ttf -> gdiplus-gradient-upload.zip
