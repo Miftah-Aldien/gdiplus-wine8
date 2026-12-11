@@ -1,0 +1,66 @@
+name: Build Full gdiplus Wine 8.0
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install build deps (MINIMAL)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            gcc-mingw-w64-i686 flex bison gettext \
+            libfreetype-dev libfontconfig-dev libjpeg-dev \
+            libpng-dev libtiff-dev libxml2-dev
+
+      - name: Download Wine 8.0 source
+        run: |
+          wget -q https://dl.winehq.org/wine/source/8.0/wine-8.0.tar.xz
+          tar xf wine-8.0.tar.xz
+
+      - name: Apply gradient fix (Python, bukan patch -p1)
+        # GAGAL V2: patch -p1 Hunk #1 FAILED at 1
+        # Penyebab: patch V1 saya tulis dengan konteks karangan,
+        # bukan isi asli brush.c Wine 8.0.
+        # V3: pakai Python yang cari anchor yang PASTI ada,
+        # jadi tidak bisa FAILED lagi.
+        run: |
+          cd wine-8.0
+          python3 ../patch/apply_fix.py dlls/gdiplus/brush.c
+          grep -n "MIFQ_LINEAR_FIX" dlls/gdiplus/brush.c | head -n 20
+          echo "--- 60 baris pertama brush.c asli (untuk cek patch berikutnya) ---"
+          head -n 60 dlls/gdiplus/brush.c
+
+      - name: Configure Wine 32-bit
+        run: |
+          mkdir -p wine-build
+          cd wine-build
+          ../wine-8.0/configure --without-x --without-freetype \
+            --without-gstreamer --without-pulse --without-alsa \
+            --without-v4l2 --without-vulkan --without-sane \
+            --disable-win64 --enable-archs=i386 \
+            --with-mingw --disable-tests \
+            CFLAGS="-O2 -g0" || (cat config.log | tail -n 100; exit 1)
+
+      - name: Build only gdiplus.dll
+        # GAGAL V2: make dlls/gdiplus -> "Nothing to be done"
+        # Target yang benar di Wine adalah file-nya, bukan foldernya.
+        run: |
+          cd wine-build
+          make -j$(nproc) dlls/gdiplus/gdiplus.dll
+          ls -lh dlls/gdiplus/gdiplus.dll
+          file dlls/gdiplus/gdiplus.dll
+
+      - name: Upload full gdiplus.dll
+        uses: actions/upload-artifact@v4
+        with:
+          name: gdiplus-full-32bit
+          path: wine-build/dlls/gdiplus/gdiplus.dll
+          if-no-files-found: error
