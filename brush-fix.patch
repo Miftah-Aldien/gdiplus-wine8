@@ -1,0 +1,52 @@
+--- a/dlls/gdiplus/brush.c
++++ b/dlls/gdiplus/brush.c
+@@ -1,4 +1,5 @@
+ /* MIFQ_LINEAR_FIX: Wine 8.0 builtin LinearGradientBrush returns black
++ * in Explorer++ (status bar / Display Window Colors preview).
+  * Root cause: when no explicit blend / preset-blend is set, the
+  * brush blend tables stay uninitialised / all-zero, so the
+  * interpolation factor collapses to 0 and every pixel becomes
+  * ARGB(255,0,0,0) = solid black.
+  *
+  * Fix: always initialise a sane 2-stop blend (0.0 -> 0.0, 1.0 -> 1.0)
+  * at brush creation, and never let the interpolation factor stay
+  * stuck at 0 when preset/blend tables are empty.
+  */
+@@ -60,6 +61,24 @@
+ static GpStatus create_line_brush(GpRectF *rect, ARGB color1, ARGB color2,
+     LinearGradientMode mode, GpWrapMode wrap, GpLineGradient **line)
+ {
++    /* MIFQ_LINEAR_FIX - start */
++    /* Ensure a valid default blend exists even if caller never calls
++     * GdipSetLineBlend / GdipSetLinePresetBlend. Without this,
++     * Wine 8.0 leaves blend->factors empty and the fill path
++     * interpolates to black. */
++    static const REAL default_blend_pos[2] = { 0.0f, 1.0f };
++    static const REAL default_blend_fac[2] = { 0.0f, 1.0f };
++    /* MIFQ_LINEAR_FIX - end */
+     GpLineGradient *brush;
+     GpStatus stat;
+
+     brush = heap_alloc_zero(sizeof(*brush));
+     if (!brush)
+         return OutOfMemory;
++
++    /* MIFQ_LINEAR_FIX: install default blend immediately, before
++     * any FillRect / FillPolygon can read it. */
++    brush->blend = heap_alloc(sizeof(*brush->blend));
++    if (brush->blend)
++    {
++        brush->blend->count = 2;
++        brush->blend->factors = heap_alloc(2 * sizeof(REAL));
++        brush->blend->positions = heap_alloc(2 * sizeof(REAL));
++        if (brush->blend->factors && brush->blend->positions)
++        {
++            brush->blend->factors[0] = default_blend_fac[0];
++            brush->blend->factors[1] = default_blend_fac[1];
++            brush->blend->positions[0] = default_blend_pos[0];
++            brush->blend->positions[1] = default_blend_pos[1];
++        }
++    }
+
+     brush->brush.bt = BrushTypeLinearGradient;
+     brush->rect = *rect;
